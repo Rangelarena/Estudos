@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Estudos</title>
+    <style>
+        /* Estilos Gerais */
+        :root {
+            --bg-color: #f0f2f5;
+            --card-color: #ffffff;
+            --text-color: #1c1e21;
+            --primary-color: #007bff;
+            --secondary-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --border-color: #dddfe2;
+            --shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--card-color);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        h1, h2 {
+            text-align: center;
+            color: var(--primary-color);
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+        }
+        h2 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            margin-top: 0;
+            margin-bottom: 24px;
+            color: #606770;
+        }
+
+        /* Seção Metas da Semana */
+        .goals-section {
+            margin-bottom: 24px;
+        }
+        .goals-section label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+        #weeklyGoals {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-family: var(--font-family);
+            font-size: 1rem;
+            box-sizing: border-box;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        /* Seção da Barra de Progresso */
+        .progress-section { margin-bottom: 24px; }
+        .progress-label { font-weight: 600; margin-bottom: 8px; display: block; }
+        .progress-bar-container {
+            width: 100%; height: 28px; background-color: #e9ecef;
+            border-radius: 14px; overflow: hidden; position: relative;
+            border: 1px solid var(--border-color);
+        }
+        #progress-bar {
+            width: 0%; height: 100%;
+            background: linear-gradient(90deg, var(--danger-color), #e57373);
+            border-radius: 14px;
+            transition: width 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), background 0.3s ease;
+        }
+        #progress-bar.red-bar { background: linear-gradient(90deg, var(--danger-color), #e57373); }
+        #progress-bar.yellow-bar { background: linear-gradient(90deg, var(--warning-color), #ffd54f); }
+        #progress-bar.green-bar { background: linear-gradient(90deg, var(--secondary-color), #58cc71); }
+        #progress-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); color: white;
+            font-weight: bold; font-size: 0.9rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* Cronograma da Semana */
+        .day-card {
+            background-color: #f9f9f9; border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 16px; margin-bottom: 16px;
+        }
+        .day-card h3 { margin: 0 0 16px 0; font-size: 1.2rem; color: #333; }
+        ul { list-style-type: none; padding: 0; margin: 0; }
+        li {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 0; font-size: 1rem;
+        }
+        li:not(:last-child) { border-bottom: 1px solid #eee; }
+        .task-controls { display: flex; align-items: center; gap: 12px; }
+        .pomodoro-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 0; }
+
+        /* Anotações */
+        .notes-section { margin-top: 16px; }
+        .notes-input {
+            width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);
+            font-family: var(--font-family); font-size: 0.95rem; box-sizing: border-box; resize: vertical;
+        }
+
+        /* Estilo dos Botões de Rádio */
+        .study-radio { display: none; }
+        .study-radio + label {
+            width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border-color);
+            background-color: #fff; cursor: pointer; display: flex; align-items: center;
+            justify-content: center; transition: all 0.2s ease; font-size: 18px; font-weight: bold;
+        }
+        .study-radio[value="studied"]:checked + label { background-color: var(--secondary-color); border-color: var(--secondary-color); color: white; }
+        .study-radio[value="studied"]:checked + label::after { content: '✔'; }
+        .study-radio[value="not-studied"]:checked + label { background-color: var(--danger-color); border-color: var(--danger-color); color: white; }
+        .study-radio[value="not-studied"]:checked + label::after { content: '✖'; }
+
+        /* Botão de Reset */
+        .reset-button {
+            display: block; width: 100%; padding: 12px; background-color: #6c757d;
+            color: white; border: none; border-radius: 8px; font-size: 1rem;
+            font-weight: 600; cursor: pointer; margin-top: 16px; transition: background-color 0.2s ease;
+        }
+        .reset-button:hover { background-color: #5a6268; }
+
+        /* Estilos do Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); display: flex; justify-content: center;
+            align-items: center; opacity: 0; visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease; z-index: 1000;
+        }
+        .modal-overlay.visible { opacity: 1; visibility: visible; }
+        .modal-content {
+            background-color: white; padding: 24px; border-radius: 12px;
+            max-width: 90%; width: 320px; text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.visible .modal-content { transform: scale(1); }
+        .modal-content h3 { margin-top: 0; color: var(--danger-color); }
+        .modal-content p { font-size: 1.1rem; margin-bottom: 20px; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: center; }
+        .modal-btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .confirm-btn { background-color: var(--danger-color); color: white; }
+        .cancel-btn { background-color: #6c757d; color: white; }
+        .close-btn { background-color: var(--primary-color); color: white; }
+
+        /* Estilos do Pomodoro Timer */
+        #pomodoroModal .modal-content h3 { color: var(--primary-color); }
+        .timer-input-wrapper {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        #pomodoroMinutes {
+            width: 70px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            text-align: center;
+        }
+        #timerDisplay { font-size: 3.5rem; font-weight: bold; margin: 10px 0 20px; color: #333; }
+        
+        /* Estilos do Toast de Incentivo */
+        .toast {
+            position: fixed; bottom: -100px; left: 50%;
+            transform: translateX(-50%); background-color: var(--secondary-color);
+            color: white; padding: 16px; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: bottom 0.5s ease-in-out;
+            z-index: 2000;
+        }
+        .toast.show { bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>Plano de Estudos</h1>
+        <h2>Engenharia Elétrica</h2>
+        
+        <div class="goals-section">
+            <label for="weeklyGoals">🎯 Metas da Semana</label>
+            <textarea id="weeklyGoals" placeholder="Ex: Entender a transformada Z e finalizar a lista de conversores..."></textarea>
+        </div>
+
+        <div class="progress-section">
+            <label for="progress-bar-container" class="progress-label">Progresso da Semana</label>
+            <div class="progress-bar-container"><div id="progress-bar"></div><span id="progress-text">0%</span></div>
+        </div>
+
+        <div id="schedule"></div>
+        <button class="reset-button" id="resetBtn">Resetar Semana</button>
+    </div>
+
+    <!-- Modais -->
+    <div class="modal-overlay" id="critiqueModal">
+        <div class="modal-content">
+            <h3>Atenção, Guerreiro!</h3><p id="critiqueMessage"></p>
+            <button class="modal-btn close-btn" id="modalCloseBtn">Entendi, vou melhorar...</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content">
+            <h3>Resetar Progresso</h3><p>Deseja apagar todo o progresso da semana?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" id="cancelResetBtn">Cancelar</button>
+                <button class="modal-btn confirm-btn" id="confirmResetBtn">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="pomodoroModal">
+        <div class="modal-content">
+            <h3 id="pomodoroTitle">Timer de Foco</h3>
+            <div class="timer-input-wrapper">
+                <label for="pomodoroMinutes">Tempo (minutos):</label>
+                <input type="number" id="pomodoroMinutes" value="120" min="1">
+            </div>
+            <div id="timerDisplay">120:00</div>
+            <div class="modal-buttons">
+                <button class="modal-btn" id="pomodoroStartPause">Começar</button>
+                <button class="modal-btn cancel-btn" id="pomodoroReset">Resetar</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="exitConfirmModal">
+        <div class="modal-content">
+            <h3>Sair do Timer?</h3>
+            <p>O progresso do timer atual será perdido. Deseja continuar?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" id="cancelExitBtn">Não</button>
+                <button class="modal-btn confirm-btn" id="confirmExitBtn">Sim, Sair</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast de Notificação -->
+    <div class="toast" id="incentiveToast"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Seletores de DOM ---
+            const scheduleContainer = document.getElementById('schedule');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            const resetBtn = document.getElementById('resetBtn');
+            const weeklyGoals = document.getElementById('weeklyGoals');
+            const incentiveToast = document.getElementById('incentiveToast');
+            
+            // Modais
+            const critiqueModal = document.getElementById('critiqueModal');
+            const critiqueMessage = document.getElementById('critiqueMessage');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            const confirmModal = document.getElementById('confirmModal');
+            const confirmResetBtn = document.getElementById('confirmResetBtn');
+            const cancelResetBtn = document.getElementById('cancelResetBtn');
+            const exitConfirmModal = document.getElementById('exitConfirmModal');
+            const confirmExitBtn = document.getElementById('confirmExitBtn');
+            const cancelExitBtn = document.getElementById('cancelExitBtn');
+
+            
+            // Pomodoro
+            const pomodoroModal = document.getElementById('pomodoroModal');
+            const pomodoroTitle = document.getElementById('pomodoroTitle');
+            const pomodoroMinutesInput = document.getElementById('pomodoroMinutes');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const pomodoroStartPause = document.getElementById('pomodoroStartPause');
+            const pomodoroReset = document.getElementById('pomodoroReset');
+
+            // --- Configuração ---
+            const DIAS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira'];
+            const DISCIPLINAS = ['Eletrônica de Potência', 'Processamento Digital de Sinais'];
+            const STORAGE_KEY = 'studyProgress_v5';
+            const TOTAL_TASKS = DIAS.length * DISCIPLINAS.length;
+            const CRITIQUES = [ "Sério?", "O sucesso é a soma de pequenos esforços. Hoje você subtraiu.", "Seu futuro eu não vai te agradecer por isso.", "Lembre-se do seu objetivo.", "Menos uma chance de aprender. Vai deixar acumular?", "Disciplina é a ponte entre metas e realizações.", "Preguiça é o descanso antes de estar cansado." ];
+            const INCENTIVES = [ "É isso aí!", "Continue assim!", "Um passo de cada vez!", "Excelente!", "Você consegue!", "Ótimo trabalho!" ];
+            
+            // --- Estado do Pomodoro ---
+            let timerInterval;
+            let timeLeft = 120 * 60;
+            let timerState = 'stopped'; // 'stopped', 'running', 'paused'
+            let currentTaskRadioId = null;
+
+
+            // --- Funções ---
+            function createSchedule() {
+                let html = '';
+                DIAS.forEach(dia => {
+                    const diaId = dia.split('-')[0].toLowerCase();
+                    html += `<div class="day-card"><h3>${dia}</h3><ul>`;
+                    DISCIPLINAS.forEach(disciplina => {
+                        const baseId = `${diaId}-${disciplina.toLowerCase().replace(/ /g, '_')}`;
+                        html += `
+                            <li>
+                                <span>${disciplina}</span>
+                                <div class="task-controls">
+                                    <button class="pomodoro-btn" data-task-id="${baseId}" data-task-name="${disciplina}" title="Iniciar timer de foco">⏰</button>
+                                    <input class="study-radio" type="radio" id="${baseId}-studied" name="status-${baseId}" value="studied">
+                                    <label for="${baseId}-studied"></label>
+                                    <input class="study-radio" type="radio" id="${baseId}-not-studied" name="status-${baseId}" value="not-studied">
+                                    <label for="${baseId}-not-studied"></label>
+                                </div>
+                            </li>`;
+                    });
+                    html += `</ul><div class="notes-section"><textarea id="note-${diaId}" class="notes-input" placeholder="Anotações rápidas para ${dia}..."></textarea></div></div>`;
+                });
+                scheduleContainer.innerHTML = html;
+            }
+
+            function updateProgress() {
+                const studiedCount = document.querySelectorAll('.study-radio[value="studied"]:checked').length;
+                const notStudiedCount = document.querySelectorAll('.study-radio[value="not-studied"]:checked').length;
+                const percentage = TOTAL_TASKS > 0 ? Math.round((studiedCount / TOTAL_TASKS) * 100) : 0;
+                
+                progressBar.style.width = `${percentage}%`;
+                progressText.textContent = `${percentage}%`;
+
+                progressBar.classList.remove('red-bar', 'yellow-bar', 'green-bar');
+                if (notStudiedCount > 0 || percentage < 50) progressBar.classList.add('red-bar');
+                else if (percentage === 100) progressBar.classList.add('green-bar');
+                else if (percentage >= 50) progressBar.classList.add('yellow-bar');
+            }
+
+            function saveState() {
+                const state = { weeklyGoals: weeklyGoals.value };
+                document.querySelectorAll('.study-radio').forEach(radio => { if (radio.checked) state[radio.name] = radio.value; });
+                document.querySelectorAll('.notes-input').forEach(textarea => { state[textarea.id] = textarea.value; });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            }
+
+            function loadState() {
+                const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                weeklyGoals.value = state.weeklyGoals || '';
+                for (const key in state) {
+                    const value = state[key];
+                    const element = document.querySelector(`[name="${key}"], #${key}`);
+                    if (element && element.type === 'radio') {
+                        document.querySelector(`[name="${key}"][value="${value}"]`).checked = true;
+                    } else if (element && element.type === 'textarea' && key !== 'weeklyGoals') {
+                        element.value = value;
+                    }
+                }
+            }
+
+            function showModal(modal) { modal.classList.add('visible'); }
+            function hideModal(modal) { modal.classList.remove('visible'); }
+
+            function executeReset() {
+                localStorage.removeItem(STORAGE_KEY);
+                document.querySelectorAll('input[type="radio"]').forEach(radio => radio.checked = false);
+                document.querySelectorAll('textarea').forEach(textarea => textarea.value = '');
+                updateProgress();
+                hideModal(confirmModal);
+            }
+            
+            function showToast(message) {
+                incentiveToast.textContent = message;
+                incentiveToast.className = 'toast show';
+                setTimeout(() => incentiveToast.classList.remove('show'), 3000);
+            }
+
+            // --- Funções do Pomodoro ---
+            function updateTimerDisplay() {
+                const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                const seconds = (timeLeft % 60).toString().padStart(2, '0');
+                timerDisplay.textContent = `${minutes}:${seconds}`;
+            }
+
+            function startPomodoro() {
+                if (timerState === 'stopped') {
+                    const userMinutes = parseInt(pomodoroMinutesInput.value, 10);
+                    timeLeft = (!isNaN(userMinutes) && userMinutes > 0) ? userMinutes * 60 : 120 * 60;
+                }
+                timerState = 'running';
+                pomodoroStartPause.textContent = 'Pausar';
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft < 0) {
+                        clearInterval(timerInterval);
+                        document.getElementById(currentTaskRadioId).checked = true;
+                        // Forçar evento 'change' para salvar e atualizar tudo
+                        document.getElementById(currentTaskRadioId).dispatchEvent(new Event('change', { bubbles: true }));
+                        hideModal(pomodoroModal);
+                        resetPomodoro();
+                    }
+                }, 1000);
+            }
+            
+            function pausePomodoro() {
+                timerState = 'paused';
+                pomodoroStartPause.textContent = 'Continuar';
+                clearInterval(timerInterval);
+            }
+
+            function resetPomodoro() {
+                clearInterval(timerInterval);
+                timerState = 'stopped';
+                const userMinutes = parseInt(pomodoroMinutesInput.value, 10) || 120;
+                timeLeft = userMinutes * 60;
+                pomodoroStartPause.textContent = 'Começar';
+                updateTimerDisplay();
+            }
+
+            // --- Inicialização e Eventos ---
+            createSchedule();
+            loadState();
+            updateProgress();
+
+            scheduleContainer.addEventListener('change', (e) => {
+                if (e.target.classList.contains('study-radio')) {
+                    if (e.target.value === 'not-studied' && e.target.checked) {
+                        critiqueMessage.textContent = CRITIQUES[Math.floor(Math.random() * CRITIQUES.length)];
+                        showModal(critiqueModal);
+                    } else if(e.target.value === 'studied' && e.target.checked) {
+                        showToast(INCENTIVES[Math.floor(Math.random() * INCENTIVES.length)]);
+                    }
+                }
+                saveState(); updateProgress();
+            });
+            scheduleContainer.addEventListener('input', (e) => { if (e.target.classList.contains('notes-input')) saveState(); });
+            weeklyGoals.addEventListener('input', saveState);
+
+            scheduleContainer.addEventListener('click', (e) => {
+                if(e.target.classList.contains('pomodoro-btn')) {
+                    currentTaskRadioId = `${e.target.dataset.taskId}-studied`;
+                    pomodoroTitle.textContent = `Foco em ${e.target.dataset.taskName}`;
+                    resetPomodoro();
+                    showModal(pomodoroModal);
+                }
+            });
+
+            resetBtn.addEventListener('click', () => showModal(confirmModal));
+            
+            // Eventos dos Modais
+            modalCloseBtn.addEventListener('click', () => hideModal(critiqueModal));
+            critiqueModal.addEventListener('click', (e) => { if (e.target === critiqueModal) hideModal(critiqueModal); });
+            
+            confirmResetBtn.addEventListener('click', executeReset);
+            cancelResetBtn.addEventListener('click', () => hideModal(confirmModal));
+            confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) hideModal(confirmModal); });
+
+            // Eventos do Pomodoro
+            pomodoroStartPause.addEventListener('click', () => {
+                if (timerState === 'running') pausePomodoro();
+                else startPomodoro();
+            });
+            pomodoroReset.addEventListener('click', resetPomodoro);
+            pomodoroModal.addEventListener('click', (e) => {
+                if (e.target === pomodoroModal) {
+                    if (timerState === 'running' || timerState === 'paused') {
+                        showModal(exitConfirmModal);
+                    } else {
+                        hideModal(pomodoroModal);
+                    }
+                }
+            });
+
+            // Eventos do Modal de Saída do Timer
+            confirmExitBtn.addEventListener('click', () => {
+                resetPomodoro();
+                hideModal(pomodoroModal);
+                hideModal(exitConfirmModal);
+            });
+            cancelExitBtn.addEventListener('click', () => hideModal(exitConfirmModal));
+            exitConfirmModal.addEventListener('click', (e) => { if (e.target === exitConfirmModal) hideModal(exitConfirmModal); });
+        });
+    </script>
+
+</body>
+</html>
+
